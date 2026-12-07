@@ -13,7 +13,12 @@ from dashas_drop_sim.contact_families import (
     AXIS_TOLERANCE_DEG, SUPPORT_NORMAL_TOLERANCE_DEG, CONTACT_MODEL_VERSION,
     CONTACT_MESHES, LARGE_FEATURE_MESHES, PROFILES, large_feature_identity,
 )
-from dashas_drop_sim.grouping import analyze_groups
+from dashas_drop_sim.grouping import analyze_groups as _analyze_groups
+
+
+def analyze_groups(*args, **kwargs):
+    """Reproduce the explicitly historical grouping fixtures."""
+    return _analyze_groups(*args, model="legacy", **kwargs)
 from dashas_drop_sim.observed import ObservedPoseResolver
 
 

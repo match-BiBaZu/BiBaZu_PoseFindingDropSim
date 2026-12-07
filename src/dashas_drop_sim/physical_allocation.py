@@ -28,7 +28,7 @@ def allocation_inputs(run, catalogue, mesh_path):
 
 def allocate_physical_poses(mesh_path, members, groups, recognition, references, *,
                             alpha_deg=45, beta_deg=0, barrier_mm=.5,
-                            max_angle_deg=60, step_deg=.1):
+                            max_angle_deg=60, step_deg=.1, geometry_analysis=None):
     """Query existing groups by measured recognition, then seated basin evidence.
 
     Each nonmatching reference is probed independently, so references cannot
@@ -54,7 +54,12 @@ def allocate_physical_poses(mesh_path, members, groups, recognition, references,
     if len({r["physical_pose_label"] for r in references}) != len(references):
         raise ValueError("Physical labels must be unique")
     resolver = ObservedPoseResolver(Path(mesh_path), data={"poses": members, "recognition": recognition})
-    grouped = resolver.grouped({key: str(value) for key, value in owner.items()})
+    from .rounded_grouping import grouped_resolver
+    grouped = grouped_resolver(resolver, {key: str(value) for key, value in owner.items()},
+                               geometry_analysis or {})
+    probe_model = geometry_analysis.get("model", "legacy") if geometry_analysis else "legacy"
+    from .rounded_grouping import MODEL_VERSION as ROUND_MODEL
+    round_features = probe_model == ROUND_MODEL
     evidence = []
     for reference in sorted(references, key=lambda p: p["physical_pose_label"]):
         quat = reference["quaternion_xyzw"]
@@ -63,8 +68,11 @@ def allocate_physical_poses(mesh_path, members, groups, recognition, references,
                    quaternion_xyzw=deepcopy(quat), group_id=None,
                    status="unassigned", method=None, recognition_distance_deg=match.distance_deg,
                    candidate_group_ids=[], paths=[])
+        if round_features:
+            row.update(recognition_distance_deg=None, geometry_distance_deg=match.distance_deg,
+                       distance_metric="axis_and_large_support_features", grouping_model=probe_model)
         if match.status == "matched":
-            row.update(status="assigned", method="observed_orientation", group_id=int(match.pose_id))
+            row.update(status="assigned", method="rounded_support_family" if round_features else "observed_orientation", group_id=int(match.pose_id))
         elif match.status == "ambiguous":
             row.update(status="ambiguous", reason="cross_group_orientation_ambiguity")
         else:
@@ -74,7 +82,7 @@ def allocate_physical_poses(mesh_path, members, groups, recognition, references,
             probe = dict(id=probe_id, quaternion_xyzw=quat)
             result = analyze_groups(mesh_path, [*members, probe], recognition,
                                     alpha_deg=alpha_deg, beta_deg=beta_deg,
-                                    barrier_mm=barrier_mm, max_angle_deg=max_angle_deg, step_deg=step_deg)
+                                    barrier_mm=barrier_mm, max_angle_deg=max_angle_deg, step_deg=step_deg, model=probe_model)
             containing = next(set(g) for g in result["groups"] if probe_id in g)
             candidates = containing - {probe_id}
             row["candidate_group_ids"] = sorted({owner[m] for m in candidates})
@@ -113,7 +121,7 @@ def export_physical_allocation(run, catalogue, mesh_path, destination=None):
                                     alpha_deg=config["alpha_deg"], beta_deg=config["beta_deg"],
                                     barrier_mm=data["settings"]["barrier_mm"],
                                     max_angle_deg=data["settings"]["max_angle_deg"],
-                                    step_deg=data["settings"]["sampling_step_deg"])
+                                    step_deg=data["settings"]["sampling_step_deg"], geometry_analysis=data["settings"])
     result["input_sha256"] = inputs
     package = Path(__file__).parent
     result["engine_sha256"] = {name: hashlib.sha256((package / name).read_bytes()).hexdigest()

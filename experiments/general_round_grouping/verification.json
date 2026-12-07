@@ -1,0 +1,36 @@
+{
+  "passed": true,
+  "structural_checks_passed": true,
+  "geometry_models": 42,
+  "observation_sets": 43,
+  "source_anchors": 911,
+  "rounded_geometries": 11,
+  "unchanged_nonround_geometries": 31,
+  "nonround_full_json_matches": 31,
+  "source_anchor_queries": 337,
+  "source_resolution_failures": [],
+  "physics_trials_run": 0,
+  "existing_files_unchanged": true,
+  "elapsed_s": 11.081081300013466,
+  "classifier_code_sha256": {
+    "grouping.py": "8f4fd784599af1c30419cfb329435e9aef1d6578529b1405ed8b8ce0cc6025fc",
+    "round_geometry.py": "31bb8e8946ba86f8899ffb0d58730cce7cbe0c7a833b40b5810748297bed10b6",
+    "rounded_grouping.py": "37d881be09d6c284453c9c1836b6620e989dba2648f0a533de77cce397349e97",
+    "pose_matching.py": "148565c16bac921df0277bc1c4903cb740a7b4c85f297397dbbd8c4b3af9f866",
+    "physics.py": "d7af8d040b3b6cd6a97d232094f5cb7b20aff9887e483fa63407e1b82e9450ec"
+  },
+  "input_fixture_sha256": {
+    "saved_observations.json": "c6d9d608bfd2878a154e63d20202a5ea285bd4d818bf0b62ffebb8931349598e",
+    "industrial_nonround_observations.json": "aec000194237b173e8e490ab8421d3100281779b434c60fb46ebd2d52e06a10f",
+    "supplemental_observations.json": "7e9ee6928a21d8ca12521c68c9630d1171284cb4300084759bf5b50c0a55a689"
+  },
+  "interpretation": "Saved geometric classification comparison only. No incidence, raw trial, simulation or plotter source was replaced.",
+  "full_suite_tests_passed": 246,
+  "full_suite_elapsed_s": 220.04,
+  "final_annotation_targeted_tests_passed": 29,
+  "final_annotation_targeted_elapsed_s": 6.23,
+  "production_drop_batches_rerun": 0,
+  "old_active_results_replaced": false,
+  "validation_fixture_scope": "Historical source pose catalogues, updated Df1a catalogue, industrial observations, supplemental Kf1i moving anchors",
+  "source_code_sha256_scope": "Execution-host working-file bytes; portable source identity is the containing Git commit"
+}

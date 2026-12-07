@@ -289,6 +289,14 @@ def _ranking(curves: list[dict[str, Any]], levels: tuple[float, ...]) -> list[di
     return result
 
 
+
+def _active_grouping_model(config, part):
+    if not config.group_poses:
+        return None
+    from .grouping import select_grouping_model
+    return select_grouping_model(part.catalog_mesh_path)
+
+
 def build_manifest(config: RunConfig, part: PreparedPart, resolver: PoseResolver) -> dict[str, Any]:
     """Shared provenance for a batch or a visible single trial."""
     try:
@@ -317,7 +325,7 @@ def build_manifest(config: RunConfig, part: PreparedPart, resolver: PoseResolver
         "classification_ambiguity_margin_deg": resolver.ambiguity_margin_deg,
         "unknown_cluster_tolerance_deg": resolver.cluster_tolerance_deg,
         "group_poses": config.group_poses,
-        "grouping_model": "observed-seated-geodesic-basins-v1" if config.group_poses else None,
+        "grouping_model": _active_grouping_model(config, part),
         "grouping_barrier_mm": config.grouping_barrier_mm,
         "grouping_max_angle_deg": config.grouping_max_angle_deg,
         "grouping_minimum_frequency_percent": config.grouping_minimum_frequency_percent,
@@ -679,7 +687,7 @@ def run_experiment(
         "completed_trials": len(rows),
         "cancelled": bool(cancel()),
         "group_poses": config.group_poses,
-        "grouping_model": "observed-seated-geodesic-basins-v1" if config.group_poses else None,
+        "grouping_model": _active_grouping_model(config, part),
         "grouping_barrier_mm": config.grouping_barrier_mm,
         "grouping_max_angle_deg": config.grouping_max_angle_deg,
         "grouping_minimum_frequency_percent": config.grouping_minimum_frequency_percent,

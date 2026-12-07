@@ -5,7 +5,12 @@ import pytest
 from scipy.spatial.transform import Rotation
 
 from dashas_drop_sim.catalog import catalog_models
-from dashas_drop_sim.grouping import analyze_groups
+from dashas_drop_sim.grouping import analyze_groups as _analyze_groups
+
+
+def analyze_groups(*args, **kwargs):
+    """Reproduce the explicitly historical grouping fixtures."""
+    return _analyze_groups(*args, model="legacy", **kwargs)
 from dashas_drop_sim.rolling_basins import scoped_model
 
 

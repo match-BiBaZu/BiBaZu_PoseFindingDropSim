@@ -148,7 +148,7 @@ The archived [batch audit](https://github.com/match-BiBaZu/BiBaZu_StableComponen
 
 Pose generation starts with measured simulator orientations and workpiece symmetry. Quaternions use **xyzw**, mapping the part into the right-handed chute frame: X along the belt, Y away from the wall, and Z away from the belt. The optional `observed_catalog_path` supplies compatible measured orientation anchors. Otherwise, the first settled trial establishes a source pose; all measured reference orientations are retained. Recognition uses a **5° tolerance** and **1° ambiguity margin**.
 
-With `group_poses: true`, the included grouping procedure constructs seated-energy basins using a **0.5 mm equivalent-lift barrier**, **60° whole-group diameter guard**, **0.1° path sampling**, and directed absorption rules. The **1% frequency cutoff is applied after aggregation**. Source provenance and reproducibility fixtures are included in [the grouping restoration record](experiments/grouped_pose_study/restoration_provenance.json).
+With `group_poses: true`, the default grouping rule is selected from geometry. Rounded bodies use the shared large-feature support rule described below. Non-round bodies retain the general seated-energy procedure: **0.5 mm equivalent-lift barrier**, **60° whole-group diameter guard**, **0.1° path sampling**, and directed absorption. The **1% frequency cutoff is applied after aggregation**. Historical models and fixtures remain available for archive reproduction; existing saved results are not rewritten.
 
 Complete grouping requires `compute_stability: true`; the GUI enables this visibly. Each source member receives **73 assessments**: one zero-energy observation and twelve directions at each positive lift level of **0.05, 0.1, 0.2, 0.4, 0.5, and 0.8 mm**. Trace-based checks measure whether it remains in its group. Representative selection uses retention area under the curve, retention at the grouping barrier, source incidence, and source ID as tie-breakers.
 
@@ -163,21 +163,53 @@ uv run --no-sync dashas-drop-sim rebuild-groups --run-dir results/SAVED_RUN --ou
 This executes additional member assessments without repeating the original releases. It requires the saved run's mesh; use `--mesh` if the file has moved. Checkpoints validate inputs and source hashes before resuming, and original records are preserved under `source/`. The updated bundled Df1a mesh differs from the mesh used by the recorded benchmark, so retain the archived geometry when reassessing those historical runs. Grouped representative exports are local; automatic catalogue publication is disabled for grouped execution.
 
 
-### Industrial Connector support families
+### Generalized rounded-part geometry rule
 
-The registered industrial Connector uses **the same directed-axis support-family
-policy as Kk4a**. The registration is restricted to source STL SHA-256
-`0a4bba6c00c079bf0a87cfde5c9eafcb5d69de9ecb8f4e3e0eb0c9a579122f84`.
-Clocking about the shaft from pins or thread detail is ignored within a support
-family. Opposite end directions remain separate, and the existing 10° axis
-alignment guard retains oblique orientations for review. The 5° support-normal
-tolerance and Kk4a profile are reused unchanged.
+The default classifier has **no workpiece-name or checksum-selected profiles**.
+[round_geometry.py](src/dashas_drop_sim/round_geometry.py) fits substantial curved
+boundary arcs about automatically detected candidate axes. A shared detail scale
+of **1% of the projected cross-section diameter** suppresses small detail for
+classification. A chord-sagitta check prevents a square from being called a
+cylinder merely because its corners lie on a circle. Ambiguous axes, including
+isotropic spheres, conservatively use the general procedure. The projected boundary must be explained by accepted circular arcs or substantial flats at the same detail scale. Unmodelled oval curvature falls back rather than being declared clocking-equivalent.
 
-The detailed orientation classes, measured quaternions and original recognition
-descriptor remain available as members of these validation families. This
-classification leaves the detailed collision model, drop outcomes and all 39
-benchmark workpiece policies unchanged. Exported evidence records the exact
-mesh registration and the shared support policy.
+The geometry description derives broad flat supports, their symmetry-equivalent
+identities, shoulders and end profiles. End reversal is allowed only when a
+proper rigid rotation agrees with coarse shape, mass placement, inertia and
+sampled original surfaces. Significant off-centre internal removals are represented by the
+solid-to-envelope mass-offset feature. Small pins and thread clocking do not
+modify the original collision model or exact recognition symmetry.
+
+[rounded_grouping.py](src/dashas_drop_sim/rounded_grouping.py) groups compatible
+belt/wall supports using a **10° maximum pairwise axis/feature spread** and **5°
+support-normal tolerance**. Complete-link grouping prevents chains of small
+rotations joining incompatible endpoints. Axis-equivalent clocking may span
+360°; the non-round 60° quaternion diameter limit is not applied to it. Oblique
+observations use the same metric rather than being snapped to Cartesian axes.
+These are geometric support families, not a proof of a zero energy barrier.
+
+The [saved-pose comparison](experiments/general_round_grouping/README.md) records
+the old/new group counts, non-round regression checks and test results.
+Existing catalogues and plotter sources are not rewritten by installing the classifier.
+
+The same geometry matcher checks every settled assessment trace sample,
+including clock angles absent from the original drops. Exact macro-feature
+matches preserve their known family; approximate competing matches retain the
+recorded **1° ambiguity margin**. Assessment records distinguish `ambiguous`,
+`unmatched`, `different_group` and `not_settled` retention failures.
+
+Manifests, summaries and grouping evidence record the selected model
+`geometry-rounded-support-families-v1`, derived features and shared thresholds.
+Source observations and all measured quaternions remain intact. Some rounded
+group memberships can differ from historical, manually scoped policies;
+simulation physics and non-round grouping remain unchanged. Classification-only
+comparisons can reuse saved orientations without any new drops or assessments.
+
+For explicit historical reproduction, the Python grouping API accepts
+`analyze_groups(..., model="legacy")`, the recorded general model
+`observed-seated-geodesic-basins-v1`, or the recorded historical support/energy
+model. The former pinned part registries are used only by these explicit legacy
+routes. Physical-label allocation honours the model stored with its saved groups.
 
 ## Results and reproducibility
 

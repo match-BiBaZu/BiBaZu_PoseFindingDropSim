@@ -84,27 +84,50 @@ def basin_memberships(keys, paths, *, barrier_mm: float, max_angle_deg: float):
     return memberships, review
 
 
+
+def select_grouping_model(mesh_path):
+    """Record the actual automatic geometry branch before drop execution."""
+    from .round_geometry import characterize_round_geometry
+    from .rounded_grouping import MODEL_VERSION as ROUND_MODEL
+    return ROUND_MODEL if characterize_round_geometry(mesh_path) is not None else MODEL_VERSION
+
+
 def analyze_groups(mesh_path, members: list[dict], descriptor: dict, *, alpha_deg=45,
-                   beta_deg=0, barrier_mm=.5, max_angle_deg=60, step_deg=.1):
+                   beta_deg=0, barrier_mm=.5, max_angle_deg=60, step_deg=.1, model=None):
     if not all(math.isfinite(x) for x in (barrier_mm, max_angle_deg, step_deg)) or barrier_mm < 0 or not 0 < max_angle_deg <= 180 or step_deg <= 0:
         raise ValueError("Invalid grouping thresholds or angular sampling step.")
-    from .contact_families import large_feature_identity, analyze_contact_families
-    feature_identity = large_feature_identity(mesh_path)
-    if feature_identity is not None:
-        return analyze_contact_families(mesh_path, members, descriptor, identity=feature_identity,
+    # Automatic classification depends on geometry, never catalogue identity.
+    # The explicit legacy methods reproduce historical archives without making
+    # their registered special cases part of the new default decision path.
+    from .rounded_grouping import MODEL_VERSION as ROUND_MODEL, analyze_round_groups
+    from .round_geometry import characterize_round_geometry
+    allowed = (None, "auto", "legacy", MODEL_VERSION, ROUND_MODEL,
+               "scoped-rounded-support-families-v3", "scoped-persistent-seated-energy-basins-v2")
+    if model not in allowed:
+        raise ValueError("Unknown grouping model: " + str(model))
+    if model in (None, "auto", ROUND_MODEL):
+        geometry = characterize_round_geometry(mesh_path)
+        if geometry is not None:
+            return analyze_round_groups(mesh_path, members, descriptor, geometry=geometry,
                                         alpha_deg=alpha_deg, beta_deg=beta_deg,
                                         barrier_mm=barrier_mm, max_angle_deg=max_angle_deg, step_deg=step_deg)
-    from .rolling_basins import scoped_model, analyze_rolling
-    identity = scoped_model(mesh_path)
-    if identity is not None:
-        from .contact_families import CONTACT_MESHES, analyze_contact_families
-        if identity in CONTACT_MESHES:
-            return analyze_contact_families(mesh_path, members, descriptor, identity=identity,
-                                            alpha_deg=alpha_deg, beta_deg=beta_deg,
-                                            barrier_mm=barrier_mm, max_angle_deg=max_angle_deg, step_deg=step_deg)
-        return analyze_rolling(mesh_path, members, descriptor, identity=identity,
-                               alpha_deg=alpha_deg, beta_deg=beta_deg, barrier_mm=barrier_mm,
-                               max_angle_deg=max_angle_deg, step_deg=step_deg)
+        if model == ROUND_MODEL:
+            raise ValueError("Saved rounded grouping model does not match this geometry")
+    if model in ("legacy", "scoped-rounded-support-families-v3", "scoped-persistent-seated-energy-basins-v2"):
+        from .contact_families import large_feature_identity, CONTACT_MESHES, analyze_contact_families
+        from .rolling_basins import scoped_model, analyze_rolling
+        identity = large_feature_identity(mesh_path) or scoped_model(mesh_path)
+        if identity is not None:
+            if (identity in CONTACT_MESHES and model != "scoped-persistent-seated-energy-basins-v2"):
+                return analyze_contact_families(mesh_path, members, descriptor, identity=identity,
+                                                alpha_deg=alpha_deg, beta_deg=beta_deg,
+                                                barrier_mm=barrier_mm, max_angle_deg=max_angle_deg, step_deg=step_deg)
+            if model != "scoped-rounded-support-families-v3":
+                return analyze_rolling(mesh_path, members, descriptor, identity=identity,
+                                       alpha_deg=alpha_deg, beta_deg=beta_deg,
+                                       barrier_mm=barrier_mm, max_angle_deg=max_angle_deg, step_deg=step_deg)
+        if model != "legacy":
+            raise ValueError("Historical grouping model requires its recorded source geometry")
     mesh = trimesh.load_mesh(mesh_path, process=True)
     if not mesh.is_watertight or not mesh.is_volume:
         raise ValueError("Grouping requires a closed solid mesh in mm.")

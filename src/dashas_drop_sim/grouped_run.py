@@ -22,14 +22,21 @@ def _source_key(row):
     return row.get("source_pose_id", row.get("pose_key"))
 
 
-def retained_group(source_group, outcome, resolver):
+def retained_group(source_group, outcome, resolver, *, details=None):
+    """Require a uniquely classified settled trace; report uncertainty separately."""
+    def finish(retained, status, **extra):
+        if details is not None:
+            details.update(retained=retained, classification=status, **extra)
+        return retained
     if outcome.status not in SETTLED_STATUSES:
-        return False
-    for quat in (*outcome.settled_trace_quat_xyzw, outcome.final_quat_xyzw):
+        return finish(False, "not_settled")
+    for index, quat in enumerate((*outcome.settled_trace_quat_xyzw, outcome.final_quat_xyzw)):
         match = resolver.resolve(quat)
-        if match.status != "matched" or match.pose_id != source_group:
-            return False
-    return True
+        if match.status != "matched":
+            return finish(False, match.status, trace_index=index, distance_deg=match.distance_deg)
+        if match.pose_id != source_group:
+            return finish(False, "different_group", trace_index=index, result_group_id=match.pose_id)
+    return finish(True, "retained")
 
 
 def assess_and_export(config, simulator, resolver, rows, run_dir, cancel, emit):
@@ -66,7 +73,8 @@ def assess_and_export(config, simulator, resolver, rows, run_dir, cancel, emit):
                               max_angle_deg=config.grouping_max_angle_deg)
     mapping = {key: f"group_{i:03d}" for i, group in enumerate(analysis["groups"]) for key in group}
     direct = ObservedPoseResolver(simulator.part.catalog_mesh_path, data={"poses": members, "recognition": descriptor})
-    grouped = direct.grouped(mapping)
+    from .rounded_grouping import grouped_resolver
+    grouped = grouped_resolver(direct, mapping, analysis)
     _write_json(run_dir / "grouping_geometry.json", analysis)
     levels = config.disturbance_levels_mm
     jobs, member_by_id = [], {m["id"]: m for m in members}
@@ -120,12 +128,14 @@ def assess_and_export(config, simulator, resolver, rows, run_dir, cancel, emit):
                 return
             ordinal, key, _, _, level, direction_index, direction = job
             result = grouped.resolve(outcome.final_quat_xyzw) if outcome.status in SETTLED_STATUSES else None
+            retention_details = {}
+            group_retained = retained_group(mapping[key], outcome, grouped, details=retention_details)
             item = {"disturbance_index": ordinal, "source_pose_id": key, "group_id": mapping[key],
                     "energy_lift_mm": level, "energy_j": simulator.part.mass_kg * 9.81 * level / 1000,
                     "direction_index": direction_index, "direction_chute": direction,
-                    "retained": retained_group(mapping[key], outcome, grouped),
+                    "retained": group_retained, "retention_classification": retention_details,
                     "individual_retained": retained_group(key, outcome, direct),
-                    "result_status": outcome.status, "result_group_id": result.pose_id if result and result.status == "matched" else None,
+                    "result_status": outcome.status, "result_group_match_status": result.status if result else "not_evaluated", "result_group_id": result.pose_id if result and result.status == "matched" else None,
                     "result_quat_xyzw": outcome.final_quat_xyzw,
                     "settled_trace_quat_xyzw": outcome.settled_trace_quat_xyzw,
                     "roughness_seed": outcome.seed, "source_trial": member_by_id[key]["source_trial"],
@@ -219,5 +229,5 @@ def assess_and_export(config, simulator, resolver, rows, run_dir, cancel, emit):
                 "recognition": descriptor, "poses": poses, "grouping": analysis,
                 "assessment_complete": all(g["complete"] for g in groups)})
     _write_json(export / "config.json", config.to_dict())
-    return {"pose_groups": groups, "group_stability_curves": curves,
+    return {"grouping_model": analysis["model"], "pose_groups": groups, "group_stability_curves": curves,
             "group_disturbance_trials": len(completed), "group_assessment_complete": all(g["complete"] for g in groups)}
