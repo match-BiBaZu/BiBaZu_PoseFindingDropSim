@@ -162,6 +162,23 @@ uv run --no-sync dashas-drop-sim rebuild-groups --run-dir results/SAVED_RUN --ou
 
 This executes additional member assessments without repeating the original releases. It requires the saved run's mesh; use `--mesh` if the file has moved. Checkpoints validate inputs and source hashes before resuming, and original records are preserved under `source/`. The updated bundled Df1a mesh differs from the mesh used by the recorded benchmark, so retain the archived geometry when reassessing those historical runs. Grouped representative exports are local; automatic catalogue publication is disabled for grouped execution.
 
+
+### Industrial Connector support families
+
+The registered industrial Connector uses **the same directed-axis support-family
+policy as Kk4a**. The registration is restricted to source STL SHA-256
+`0a4bba6c00c079bf0a87cfde5c9eafcb5d69de9ecb8f4e3e0eb0c9a579122f84`.
+Clocking about the shaft from pins or thread detail is ignored within a support
+family. Opposite end directions remain separate, and the existing 10° axis
+alignment guard retains oblique orientations for review. The 5° support-normal
+tolerance and Kk4a profile are reused unchanged.
+
+The detailed orientation classes, measured quaternions and original recognition
+descriptor remain available as members of these validation families. This
+classification leaves the detailed collision model, drop outcomes and all 39
+benchmark workpiece policies unchanged. Exported evidence records the exact
+mesh registration and the shared support policy.
+
 ## Results and reproducibility
 
 | Output | Purpose |

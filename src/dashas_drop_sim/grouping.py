@@ -88,6 +88,12 @@ def analyze_groups(mesh_path, members: list[dict], descriptor: dict, *, alpha_de
                    beta_deg=0, barrier_mm=.5, max_angle_deg=60, step_deg=.1):
     if not all(math.isfinite(x) for x in (barrier_mm, max_angle_deg, step_deg)) or barrier_mm < 0 or not 0 < max_angle_deg <= 180 or step_deg <= 0:
         raise ValueError("Invalid grouping thresholds or angular sampling step.")
+    from .contact_families import large_feature_identity, analyze_contact_families
+    feature_identity = large_feature_identity(mesh_path)
+    if feature_identity is not None:
+        return analyze_contact_families(mesh_path, members, descriptor, identity=feature_identity,
+                                        alpha_deg=alpha_deg, beta_deg=beta_deg,
+                                        barrier_mm=barrier_mm, max_angle_deg=max_angle_deg, step_deg=step_deg)
     from .rolling_basins import scoped_model, analyze_rolling
     identity = scoped_model(mesh_path)
     if identity is not None:
