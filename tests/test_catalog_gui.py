@@ -147,9 +147,9 @@ def test_gui_roughness_settings_reach_simulation_config(tmp_path: Path) -> None:
     try:
         assert window.roughness_check.isChecked()
         assert window.roughness_model_combo.currentData() == "weight_impulse"
-        assert window.impulse_delta_v_spin.value() == 49.05
+        assert window.impulse_delta_v_spin.value() == 26.9775
         assert window.force_interval_spin.value() == 0.2
-        assert window.roughness_duration_spin.value() == 1.0
+        assert window.roughness_duration_spin.value() == 0.0
         assert window.roughness_spins["roughness_wall_height_mm"].value() == 0.1
         assert window.roughness_spins["roughness_wall_spacing_mm"].value() == 10
         assert window.roughness_spins["roughness_belt_height_mm"].value() == 0
@@ -159,6 +159,8 @@ def test_gui_roughness_settings_reach_simulation_config(tmp_path: Path) -> None:
         window.roughness_spins["roughness_belt_height_mm"].setValue(0.05)
         config = window._make_config()
         assert config.roughness_enabled
+        assert config.roughness_impulse_delta_v_mm_s == 26.9775
+        assert config.roughness_active_duration_s == 0.0
         assert config.roughness_wall_ramp_mm == 3
         assert config.roughness_belt_height_mm == 0.05
     finally:

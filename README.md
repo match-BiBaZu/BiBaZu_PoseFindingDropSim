@@ -4,9 +4,7 @@
 
 The simulator uses MuJoCo to simulate individual workpieces landing against a conveyor belt and side wall. It estimates pose incidence, distinguishes settled and unsettled outcomes, and assesses how observed poses respond to disturbances. A PyQt6 GUI supports parameter studies and visible trials; the command line supports repeatable batches and assessment of saved results.
 
-For the verified Kl4i, Kf2a and Kf4i catalogue meshes, grouping retains persistent seated-energy minima and minimax-height paths: 60° local paths, 0.1° sampling and 0.5 mm escape barriers. Other unlisted meshes retain the legacy whole-group diameter guard and representative behavior.
-
-Kk2i, Kl2a and Kk4a use simpler rounded support families. Circumferential roll is ignored within the same extrusion-axis/support family; wide cut-feature supports remain distinct from the cylindrical tessellation strips. Axis alignment uses 10°, support-normal matching uses 5°, and a broad side facet has at least twice the median side-strip area. Kl2a's end-on-belt azimuths also merge. Kk4a retains signed axis directions, with tilted observations left separate for review. This rule does not claim that all merged orientations have a 0.5 mm energy barrier. Dispatch requires both the catalogue filename identity and its pinned STL SHA-256. Individual orientations, pose IDs, counts, recognition symmetry and tolerances remain unchanged, and incomplete disturbance assessments do not produce stability representatives.
+Pose grouping is selected from the geometry. Rounded bodies share a large-feature support rule; non-round bodies use the seated-energy barrier procedure. Individual measured orientations, pose IDs, counts, exact recognition symmetry and tolerances are retained. Historical, manually scoped policies remain available through explicit legacy modes. [Grouping and classification](#pose-recognition-grouping-and-stability)
 
 The Beckhoff benchmark ran on 7–8 November 2026 and covered **240,000 drops** across 12 workpieces, with 10,000 trials per workpiece in each belt mode.
 
@@ -46,6 +44,9 @@ Automatic geometry-symmetry detection uses the optional, pinned `bibazu-chute-po
 # Current GUI-equivalent profile: 100 drops, four workers, grouping and assessment
 uv run --no-sync dashas-drop-sim run --config configs/gui-current.json
 
+# Selected impulse-validation profile: 100 drops, no extra assessments or braking
+uv run --no-sync dashas-drop-sim run --config configs/impulse39-100.json
+
 # Inspect one seeded release, or watch a complete series
 uv run --no-sync dashas-drop-sim preview --config configs/gui-current.json --trial 0
 uv run --no-sync dashas-drop-sim watch --config configs/gui-current.json
@@ -56,7 +57,17 @@ uv run --no-sync python -m pytest
 
 JSON paths resolve relative to the configuration file. The current GUI profile uses elliptic cones, belt/wall friction **0.10/0.05**, damping **0.19**, and grouping with stability assessment enabled. Older explicit settings are preserved; omitted parameters in older CLI configurations can use different engine defaults. Use a complete configuration and its manifest when reproducing an experiment.
 
-## Trial protocol
+## Current moving-belt profile
+
+Fresh GUI installations and [`gui-current.json`](configs/gui-current.json) use **26.9775 mm/s equivalent free-body velocity change**, or **55% of the previous 49.05 mm/s impulse strength**, with native longitudinal **+X** impulses active **throughout transport**. The mean event interval remains **0.2 s**. In JSON, `roughness_active_duration_s: 0` selects the full observation window. Friction **0.10/0.05**, contact damping **0.19**, elliptic cones, release settings and other contact settings are unchanged in the current profile. The GUI retains all four decimal places of the selected strength.
+
+The [verified 39-workpiece result set](https://github.com/match-BiBaZu/BiBaZu_Stable_ComponentPoses/tree/1cb9d2f652430f8ee38bc7e6edc9c016ed70208c/ImpulseTest) contains **100 moving-belt drops per workpiece**, using seed **42**, four workers, **100 ±3 mm/s**, and a **500 mm** virtual-exit observation distance. Its fresh same-seed confirmation recorded **3,564 settled and 336 unsettled outcomes**. This is an experimental compromise: unwanted rounded-part orientations rarely settle, while some other pose incidences and rankings also change. The [selection record and limitations](https://github.com/match-BiBaZu/BiBaZu_Stable_ComponentPoses/tree/1cb9d2f652430f8ee38bc7e6edc9c016ed70208c/ImpulseTest/selection) retain those differences.
+
+The published 100-drop runs disabled grouping, additional member assessments, catalogue publication and the separate post-exit braking observation. Use [`impulse39-100.json`](configs/impulse39-100.json) for this drop-only configuration and select the required mesh. The GUI/profile keeps its existing grouping, assessment and optional braking preferences. To adapt it to the drop-only study, additionally set `group_poses: false`, `compute_stability: false`, `belt_stop_enabled: false`, `catalog_repo: null` and `catalog_push: false`. Grouping does not alter the already recorded transport outcome.
+
+Explicit historical configuration values and saved GUI preferences are preserved. The archived Beckhoff benchmark below used the earlier **49.05 mm/s, first-1-s** excitation; installing the current defaults does not rewrite those records.
+
+## Archived Beckhoff trial protocol
 
 The simulation settings represent the prototype's chute arrangement, PE mesh conveyor, PTFE side wall, and nominal release and transport conditions. The table distinguishes this physical correspondence from the effective contact parameters and numerical choices. Agreement in pose incidence is evaluated separately against the physical observations.
 

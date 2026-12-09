@@ -43,8 +43,8 @@
     0.4,
     0.8
   ],
-  "roughness_impulse_delta_v_mm_s": 49.05,
-  "roughness_active_duration_s": 1.0,
+  "roughness_impulse_delta_v_mm_s": 26.9775,
+  "roughness_active_duration_s": 0.0,
   "belt_stop_enabled": true,
   "belt_stop_ramp_s": 0.2,
   "belt_stop_observation_s": 2.0,

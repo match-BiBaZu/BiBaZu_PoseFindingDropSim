@@ -1,6 +1,6 @@
-# Dashas Drop Sim user guide
+# BiBaZu PoseFindingDropSim user guide
 
-Dashas Drop Sim runs reproducible drop tests for individual workpieces in the BiBaZu L-shaped chute. Each drop starts in a uniformly sampled 3D orientation. The simulator records the final pose and can run a separate set of angular-impulse tests to measure pose retention. The results report pose incidence and disturbance response separately.
+BiBaZu PoseFindingDropSim runs reproducible drop tests for individual workpieces in the BiBaZu L-shaped chute. Each drop starts in a uniformly sampled 3D orientation. The simulator records the final pose and can run a separate set of angular-impulse tests to measure pose retention. The results report pose incidence and disturbance response separately.
 
 ## Installation and launch
 
@@ -17,11 +17,12 @@ These extras install PyQt6 and pytest. Add `--extra symmetry` for the pinned geo
 
 **Als Standard speichern** saves the drop-test settings, advanced simulation parameters, random contact disturbances, and selected paths. You can save settings before choosing a workpiece. The GUI loads them on startup from `%APPDATA%\BiBaZu\DashasDropSim\gui_defaults.json` on Windows. On other platforms it uses `$XDG_CONFIG_HOME/dashas-drop-sim/gui_defaults.json` or `~/.config/dashas-drop-sim/gui_defaults.json`.
 
-A fresh GUI uses the versioned [GUI defaults](src/dashas_drop_sim/assets/gui_defaults.json), including 100 drops, four workers, a 500 mm observation length, contact damping ratio 0.19, one second of initial contact impulses, and a rest check after belt braking. Saved values take precedence. Older CLI configurations retain their engine defaults for omitted settings.
+A fresh GUI uses the versioned [GUI defaults](src/dashas_drop_sim/assets/gui_defaults.json), including 100 drops, four workers, a 500 mm observation length, contact damping ratio 0.19, and longitudinal contact impulses of **26.9775 mm/s equivalent strength throughout transport**, with a 0.2 s mean interval. The existing grouped assessment and separate post-exit braking observation remain enabled in the GUI/profile. Saved values take precedence; explicit historical strengths and time windows are preserved. Generic CLI configurations still leave disturbances disabled unless requested and can use different engine contact defaults.
 
 | Profile | Workpiece | Trials | Workers | Catalog export |
 | --- | --- | ---: | ---: | --- |
 | [gui-current.json](configs/gui-current.json) | Dk1i | 100 | 4 | Off |
+| [impulse39-100.json](configs/impulse39-100.json) | Dk1i; select the required mesh | 100 | 4 | Off; drop-only validation |
 | [dk1i-1000.json](configs/dk1i-1000.json) | Dk1i | 1,000 | 16 | Off; historical profile |
 | [kf1i-10000.json](configs/kf1i-10000.json) | Kf1i | 10,000 | 16 | Historical publishing profile; adapt before use |
 
@@ -127,7 +128,7 @@ The release height and lateral position each have an optional uniform spread. Fo
 
 Fresh GUI settings, the `gui-current` profile, and omitted CLI friction values use belt friction **0.10** and wall friction **0.05**. Physical values explicitly supplied in historical files remain unchanged. Grouping uses the restored published procedure and requires complete member assessment. Original trial fields remain in the raw files; new source-pose and basin classifications are exported separately. Display IDs start at 0 in descending simulated frequency, while original membership IDs and stability ranks remain available in the crosswalk.
 
-**Zufällige Kontaktstörungen** enables a statistical model of surface irregularities. The PTFE wall starts with a 0.1 mm maximum effective height, 3 mm effective edge length, and 10 mm mean spacing. The belt starts with zero effective height and has separate settings. The GUI defaults to single impulses with a free-body velocity change of 49.05 mm/s, a mean event interval of 0.2 s, and a one-second excitation window. Older CLI configurations with omitted disturbance fields keep disturbances disabled. When enabled, the selected model applies to drops and the optional disturbance tests.
+**Zufällige Kontaktstörungen** enables a statistical model of surface irregularities. The PTFE wall starts with a 0.1 mm maximum effective height, 3 mm effective edge length, and 10 mm mean spacing. The belt starts with zero effective height and has separate settings. The GUI defaults to single impulses with a free-body velocity change of **26.9775 mm/s**, a mean event interval of **0.2 s**, and excitation throughout transport (`roughness_active_duration_s: 0`). This strength is 55% of the earlier 49.05 mm/s reference. Older CLI configurations with omitted disturbance fields keep disturbances disabled; explicitly stored physical values remain unchanged. When enabled, the selected model applies to drops and the optional disturbance tests.
 
 ### Finite force pulses
 
@@ -153,15 +154,15 @@ Add the mesh and output paths to use this fragment. In the viewer, a red point a
 
 ### Instantaneous contact impulses
 
-The `weight_impulse` model applies the full impulse **J** at one randomly selected loaded contact. Enter the strength as the equivalent free-body velocity change `J/m` in mm/s. The logged impulse in N·s is `mass × roughness_impulse_delta_v_mm_s / 1000`. The GUI shows the STL mass and corresponding impulse and computes the STEP values after mesh preparation. The default 49.05 mm/s corresponds to `0.1 × g × 50 ms`, and 490.5 mm/s is a stronger diagnostic setting corresponding to `g × 50 ms`. The magnitude sets an impulse, with no dependence on the force-pulse duration or weight fraction fields.
+The `weight_impulse` model applies the full impulse **J** at one randomly selected loaded contact. Enter the strength as the equivalent free-body velocity change `J/m` in mm/s. The logged impulse in N·s is `mass × roughness_impulse_delta_v_mm_s / 1000`. The GUI shows the STL mass and corresponding impulse and computes the STEP values after mesh preparation. The current **26.9775 mm/s** default is 55% of the historical **49.05 mm/s** reference (`0.1 × g × 50 ms`). The stronger diagnostic setting of 490.5 mm/s corresponds to `g × 50 ms`. The strength control retains four decimal places when loading, saving and exporting a run. The magnitude sets an impulse, with no dependence on the force-pulse duration or weight fraction fields.
 
 ```json
 {
   "roughness_enabled": true,
   "roughness_model": "weight_impulse",
-  "roughness_impulse_delta_v_mm_s": 49.05,
+  "roughness_impulse_delta_v_mm_s": 26.9775,
   "roughness_force_interval_s": 0.2,
-  "roughness_active_duration_s": 1.0
+  "roughness_active_duration_s": 0.0
 }
 ```
 
@@ -169,11 +170,13 @@ An exponentially timed event needs a loaded geometric contact. The simulator ski
 
 In the Dk1i regression test, a part on its triangular end face reaches the exit with less than 1° of orientation change when undisturbed. One 490.5 mm/s impulse after 1 s tips its long axis by roughly 90°, and it retains the new orientation through the exit. This checks the implementation of the impulse model. [Impulse tipping regression](tests/test_impulse_tipping.py)
 
-### Initial excitation window
+### Excitation window
 
-`roughness_active_duration_s` limits all random contact disturbances to the start of the trial. The default GUI value is 1 s. The clock starts at drop observation, including free flight, or after reseating for disturbance tests. An active force pulse ends at the window boundary with `pulse_status: window_end`. Later contact cannot restart the window. Belt speed variation continues independently.
+The current GUI and `gui-current` profile use `roughness_active_duration_s: 0`, meaning **Ganzer Lauf** / excitation throughout the observation. A positive value limits random contact disturbances to that many seconds at the start of the trial. The clock starts at drop observation, including free flight, or after reseating for disturbance tests. An active force pulse ends at a positive window boundary with `pulse_status: window_end`. Later contact cannot restart that window. Belt speed variation continues independently.
 
-Use `0` or **Ganzer Lauf** for excitation throughout the trial. This is also the legacy CLI behavior when the field is absent. The simulator applies excitation only on full integration steps inside the window, so the effective end may be less than one step early. The manifest records the window. Choose enough observation distance after excitation to evaluate the final half-second.
+Use `0` or **Ganzer Lauf** for excitation throughout the trial. This is also the legacy CLI behavior when the field is absent. The simulator applies excitation only on full integration steps inside a bounded window, so its effective end may be less than one step early. The manifest records the window. For a bounded-window study, choose enough observation distance after excitation to evaluate the final half-second.
+
+The [39-workpiece validation](https://github.com/match-BiBaZu/BiBaZu_Stable_ComponentPoses/tree/1cb9d2f652430f8ee38bc7e6edc9c016ed70208c/ImpulseTest) used this 55% full-transport setting, with 100 drops per workpiece at 100 ±3 mm/s. It is a selected compromise with documented incidence and ranking changes. That study measured the virtual exit with grouping, extra assessments, catalogue publication and post-exit braking disabled. The portable [`impulse39-100.json`](configs/impulse39-100.json) profile sets these switches for a single selected workpiece. To adapt another profile, set `group_poses: false`, `compute_stability: false`, `catalog_repo: null`, `catalog_push: false` and `belt_stop_enabled: false`; these analysis choices are separate from the default GUI preferences. The original 10,000-drop Beckhoff configurations retain their 49.05 mm/s, first-1-s settings.
 
 ### Contact compliance and angular friction
 

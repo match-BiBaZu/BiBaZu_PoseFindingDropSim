@@ -46,7 +46,7 @@ class RunConfig:
     roughness_force_fraction: float = 0.1
     roughness_force_duration_s: float = 0.05
     roughness_force_interval_s: float = 0.2
-    roughness_impulse_delta_v_mm_s: float = 49.05
+    roughness_impulse_delta_v_mm_s: float = 26.9775
     roughness_active_duration_s: float = 0.0  # Zero preserves full-run excitation in older configs.
     roughness_wall_height_mm: float = 0.1
     roughness_wall_ramp_mm: float = 3.0
