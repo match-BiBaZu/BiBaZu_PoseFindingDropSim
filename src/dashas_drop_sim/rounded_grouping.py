@@ -16,7 +16,9 @@ from scipy.spatial.transform import Rotation
 from .physics import _chute_rotation
 from .pose_matching import PoseMatch, _quat
 
-MODEL_VERSION = "geometry-rounded-support-families-v1"
+MODEL_VERSION = "geometry-rounded-support-families-v2"
+PREVIOUS_MODEL_VERSION = "geometry-rounded-support-families-v1"
+SUPPORTED_MODELS = (PREVIOUS_MODEL_VERSION, MODEL_VERSION)
 AXIS_TOLERANCE_DEG = 10.
 SUPPORT_NORMAL_TOLERANCE_DEG = 5.
 FEATURE_ANGLE_TOLERANCE_DEG = 10.
@@ -52,8 +54,9 @@ def orientation_features(quaternion, geometry):
                                  feature_id=ids[best], normal_part=part_normal.tolist()))
         else:
             supports.append(dict(surface=name, kind='rounded', signature='rounded', normal_part=part_normal.tolist()))
-    # Large internal removals can change balance without changing the outer
-    # hull. Retain that geometric feature; don't confuse it with a small pin.
+    # Retain the measured mass-offset direction as evidence and for v1 replay.
+    # V2 classifies coarse contact supports, so this axial clocking marker does
+    # not split a support family even when it affects physical balance.
     residual = np.asarray(geometry.get('internal_mass_offset_part_mm', [0., 0., 0.]), dtype=float)
     residual = residual - axis * float(residual @ axis)
     significant = float(np.linalg.norm(residual)) > float(geometry['feature_scale_mm'])
@@ -63,19 +66,22 @@ def orientation_features(quaternion, geometry):
                 internal_feature_direction_chute=marker)
 
 
-def feature_distance(first, second, geometry):
-    """Return a shared axis/large-feature distance, or infinity across supports."""
+def feature_distance(first, second, geometry, *, model=MODEL_VERSION):
+    """Compare axis/support families, preserving the v1 clocking metric."""
+    if model not in SUPPORTED_MODELS:
+        raise ValueError('Unknown rounded grouping model: ' + str(model))
     if first['support_signature'] != second['support_signature']:
         return math.inf
     distance = _angle(first['axis_chute'], second['axis_chute'], unsigned=not geometry['directed_axis'])
     a, b = first.get('internal_feature_direction_chute'), second.get('internal_feature_direction_chute')
-    if a is not None and b is not None:
+    if model == PREVIOUS_MODEL_VERSION and a is not None and b is not None:
         distance = max(distance, _angle(a, b) * AXIS_TOLERANCE_DEG / FEATURE_ANGLE_TOLERANCE_DEG)
     return distance
 
 
 def analyze_round_groups(mesh_path, members, descriptor, *, geometry, alpha_deg=45,
-                         beta_deg=0, barrier_mm=.5, max_angle_deg=60, step_deg=.1):
+                         beta_deg=0, barrier_mm=.5, max_angle_deg=60, step_deg=.1,
+                         model=MODEL_VERSION):
     """Complete-link axis/support families without a full-quaternion guard.
 
     Oblique states use the same pairwise axis metric as aligned states. A
@@ -84,6 +90,8 @@ def analyze_round_groups(mesh_path, members, descriptor, *, geometry, alpha_deg=
     """
     import hashlib
     from pathlib import Path
+    if model not in SUPPORTED_MODELS:
+        raise ValueError('Unknown rounded grouping model: ' + str(model))
     ordered = sorted(members, key=lambda item: str(item['id']))
     keys = [str(m['id']) for m in ordered]
     if len(set(keys)) != len(keys):
@@ -93,7 +101,7 @@ def analyze_round_groups(mesh_path, members, descriptor, *, geometry, alpha_deg=
     distances = np.zeros((count, count))
     for i, a in enumerate(keys):
         for j in range(i + 1, count):
-            distance = feature_distance(features[a], features[keys[j]], geometry)
+            distance = feature_distance(features[a], features[keys[j]], geometry, model=model)
             distances[i, j] = distances[j, i] = distance if math.isfinite(distance) else 181.
     if count > 1:
         labels = fcluster(linkage(squareform(distances), method='complete'),
@@ -110,7 +118,7 @@ def analyze_round_groups(mesh_path, members, descriptor, *, geometry, alpha_deg=
     for member in ordered:
         points = vertices @ Rotation.from_quat(member['quaternion_xyzw']).as_matrix().T
         heights[str(member['id'])] = float((gravity[1] * points[:, 1].min() + gravity[2] * points[:, 2].min()) / np.linalg.norm(gravity))
-    return dict(model=MODEL_VERSION, geometry=deepcopy(geometry), groups=groups, review=[], paths=[],
+    result = dict(model=model, geometry=deepcopy(geometry), groups=groups, review=[], paths=[],
                 mesh_sha256=hashlib.sha256(Path(mesh_path).read_bytes()).hexdigest(),
                 contact_evidence=features, group_axis_feature_spread_deg=spreads,
                 observed_heights_mm=heights, axis_part=list(geometry['axis_part']),
@@ -122,13 +130,19 @@ def analyze_round_groups(mesh_path, members, descriptor, *, geometry, alpha_deg=
                 angle_limit_scope='pairwise axis and significant support features; axial clocking excluded',
                 energy_barrier_applied=False, recognition_changed=False,
                 interpretation='Geometry-derived support equivalence, not a proof of zero energy barrier or exact rotational symmetry.')
+    if model == MODEL_VERSION:
+        result.update(internal_mass_offset_direction_applied=False,
+                      axial_clocking_policy='ignored within the same axis and flat/end support family',
+                      angle_limit_scope='pairwise axis and distinct flat/end supports; axial clocking excluded')
+    return result
 
 
 class RoundGroupResolver:
     """Recognize a saved rounded group without requiring sampled clock angles."""
     def __init__(self, analysis, mapping):
-        if analysis['model'] != MODEL_VERSION:
+        if analysis['model'] not in SUPPORTED_MODELS:
             raise ValueError('Expected geometry-derived rounded grouping evidence')
+        self.model = analysis['model']
         self.geometry = deepcopy(analysis['geometry'])
         self.features = deepcopy(analysis['contact_evidence'])
         self.ambiguity_margin_deg = float(analysis.get('ambiguity_margin_deg', 1.))
@@ -144,7 +158,8 @@ class RoundGroupResolver:
         features = orientation_features(quaternion, self.geometry)
         candidates, closest = [], math.inf
         for key, members in self.groups.items():
-            distances = [feature_distance(features, self.features[member], self.geometry) for member in members]
+            distances = [feature_distance(features, self.features[member], self.geometry, model=self.model)
+                         for member in members]
             farthest, nearest = max(distances, default=math.inf), min(distances, default=math.inf)
             closest = min(closest, nearest)
             if farthest <= AXIS_TOLERANCE_DEG + 1e-9:
@@ -168,6 +183,6 @@ class RoundGroupResolver:
 
 def grouped_resolver(direct, mapping, analysis):
     """Use the identical geometric rule for rounded assessment trace samples."""
-    if analysis.get('model') == MODEL_VERSION:
+    if analysis.get('model') in SUPPORTED_MODELS:
         return RoundGroupResolver(analysis, mapping)
     return direct.grouped(mapping)

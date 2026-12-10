@@ -58,8 +58,8 @@ def allocate_physical_poses(mesh_path, members, groups, recognition, references,
     grouped = grouped_resolver(resolver, {key: str(value) for key, value in owner.items()},
                                geometry_analysis or {})
     probe_model = geometry_analysis.get("model", "legacy") if geometry_analysis else "legacy"
-    from .rounded_grouping import MODEL_VERSION as ROUND_MODEL
-    round_features = probe_model == ROUND_MODEL
+    from .rounded_grouping import SUPPORTED_MODELS as ROUND_MODELS
+    round_features = probe_model in ROUND_MODELS
     evidence = []
     for reference in sorted(references, key=lambda p: p["physical_pose_label"]):
         quat = reference["quaternion_xyzw"]

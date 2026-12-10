@@ -189,12 +189,13 @@ isotropic spheres, conservatively use the general procedure. The projected bound
 The geometry description derives broad flat supports, their symmetry-equivalent
 identities, shoulders and end profiles. End reversal is allowed only when a
 proper rigid rotation agrees with coarse shape, mass placement, inertia and
-sampled original surfaces. Significant off-centre internal removals are represented by the
-solid-to-envelope mass-offset feature. Small pins and thread clocking do not
+sampled original surfaces. Significant off-centre internal removals remain in
+the geometry evidence as a solid-to-envelope mass-offset feature. Their axial
+clocking does not split the coarse support families. Small pins and thread clocking do not
 modify the original collision model or exact recognition symmetry.
 
 [rounded_grouping.py](src/dashas_drop_sim/rounded_grouping.py) groups compatible
-belt/wall supports using a **10° maximum pairwise axis/feature spread** and **5°
+belt/wall supports using a **10° maximum pairwise axis spread** and **5°
 support-normal tolerance**. Complete-link grouping prevents chains of small
 rotations joining incompatible endpoints. Axis-equivalent clocking may span
 360°; the non-round 60° quaternion diameter limit is not applied to it. Oblique
@@ -212,7 +213,7 @@ recorded **1° ambiguity margin**. Assessment records distinguish `ambiguous`,
 `unmatched`, `different_group` and `not_settled` retention failures.
 
 Manifests, summaries and grouping evidence record the selected model
-`geometry-rounded-support-families-v1`, derived features and shared thresholds.
+`geometry-rounded-support-families-v2`, derived features and shared thresholds.
 Source observations and all measured quaternions remain intact. Some rounded
 group memberships can differ from historical, manually scoped policies;
 simulation physics and non-round grouping remain unchanged. Classification-only
@@ -221,7 +222,10 @@ comparisons can reuse saved orientations without any new drops or assessments.
 For explicit historical reproduction, the Python grouping API accepts
 `analyze_groups(..., model="legacy")`, the recorded general model
 `observed-seated-geodesic-basins-v1`, or the recorded historical support/energy
-model. The former pinned part registries are used only by these explicit legacy
+model. Explicit `model="geometry-rounded-support-families-v1"` preserves the
+earlier angular mass-offset marker, including its saved-group matcher; v2
+ignores that marker while retaining axis direction and distinct flat/end supports.
+The former pinned part registries are used only by the explicit legacy
 routes. Physical-label allocation honours the model stored with its saved groups.
 
 ## Results and reproducibility

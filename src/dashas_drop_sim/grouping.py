@@ -99,19 +99,20 @@ def analyze_groups(mesh_path, members: list[dict], descriptor: dict, *, alpha_de
     # Automatic classification depends on geometry, never catalogue identity.
     # The explicit legacy methods reproduce historical archives without making
     # their registered special cases part of the new default decision path.
-    from .rounded_grouping import MODEL_VERSION as ROUND_MODEL, analyze_round_groups
+    from .rounded_grouping import MODEL_VERSION as ROUND_MODEL, SUPPORTED_MODELS as ROUND_MODELS, analyze_round_groups
     from .round_geometry import characterize_round_geometry
-    allowed = (None, "auto", "legacy", MODEL_VERSION, ROUND_MODEL,
+    allowed = (None, "auto", "legacy", MODEL_VERSION, *ROUND_MODELS,
                "scoped-rounded-support-families-v3", "scoped-persistent-seated-energy-basins-v2")
     if model not in allowed:
         raise ValueError("Unknown grouping model: " + str(model))
-    if model in (None, "auto", ROUND_MODEL):
+    if model in (None, "auto", *ROUND_MODELS):
         geometry = characterize_round_geometry(mesh_path)
         if geometry is not None:
             return analyze_round_groups(mesh_path, members, descriptor, geometry=geometry,
                                         alpha_deg=alpha_deg, beta_deg=beta_deg,
-                                        barrier_mm=barrier_mm, max_angle_deg=max_angle_deg, step_deg=step_deg)
-        if model == ROUND_MODEL:
+                                        barrier_mm=barrier_mm, max_angle_deg=max_angle_deg, step_deg=step_deg,
+                                        model=ROUND_MODEL if model in (None, "auto") else model)
+        if model in ROUND_MODELS:
             raise ValueError("Saved rounded grouping model does not match this geometry")
     if model in ("legacy", "scoped-rounded-support-families-v3", "scoped-persistent-seated-energy-basins-v2"):
         from .contact_families import large_feature_identity, CONTACT_MESHES, analyze_contact_families

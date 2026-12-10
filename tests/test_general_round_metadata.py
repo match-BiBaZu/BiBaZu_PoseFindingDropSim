@@ -12,7 +12,7 @@ from dashas_drop_sim.grouped_run import retained_group
 from dashas_drop_sim.grouping import analyze_groups
 from dashas_drop_sim.observed import ObservedPoseResolver
 from dashas_drop_sim.pose_matching import PoseMatch
-from dashas_drop_sim.rounded_grouping import MODEL_VERSION
+from dashas_drop_sim.rounded_grouping import MODEL_VERSION, PREVIOUS_MODEL_VERSION
 from dashas_drop_sim.runner import build_manifest
 
 
@@ -56,14 +56,15 @@ def test_retention_records_classification_uncertainty_separately_from_physical_s
     assert details['classification'] == 'not_settled'
 
 
-def test_physical_query_reports_geometric_match_not_unobserved_quaternion_match(tmp_path):
+@pytest.mark.parametrize("model", [MODEL_VERSION, PREVIOUS_MODEL_VERSION])
+def test_physical_query_reports_geometric_match_not_unobserved_quaternion_match(tmp_path, model):
     from dashas_drop_sim.physical_allocation import allocate_physical_poses
     path = tmp_path / "physical_round_query.stl"
     trimesh.creation.cylinder(radius=9, height=30, sections=64).export(path)
     q = Rotation.from_euler("y", 90, degrees=True)
     members = [{"id": "source", "quaternion_xyzw": q.as_quat().tolist()}]
     recognition = ObservedPoseResolver(path, data={"poses": []}).recognition_descriptor()
-    analysis = analyze_groups(path, members, recognition)
+    analysis = analyze_groups(path, members, recognition, model=model)
     reference = {"physical_pose_label": 2,
                  "quaternion_xyzw": (q * Rotation.from_euler("z", 123, degrees=True)).as_quat().tolist()}
     result = allocate_physical_poses(path, members, [{"group_id": 7, "members": ["source"]}],
@@ -72,3 +73,12 @@ def test_physical_query_reports_geometric_match_not_unobserved_quaternion_match(
     assert row["status"] == "assigned" and row["group_id"] == 7
     assert row["method"] == "rounded_support_family"
     assert row["recognition_distance_deg"] is None and row["geometry_distance_deg"] < 1e-4
+    assert row["grouping_model"] == model
+
+
+@pytest.mark.parametrize("model", [MODEL_VERSION, PREVIOUS_MODEL_VERSION])
+def test_explicit_rounded_model_requires_rounded_geometry(tmp_path, model):
+    path = tmp_path / "polygon.stl"
+    trimesh.creation.box(extents=(18, 18, 30)).export(path)
+    with pytest.raises(ValueError, match="does not match this geometry"):
+        analyze_groups(path, [], {}, model=model)

@@ -12,7 +12,7 @@ import trimesh
 from dashas_drop_sim.grouping import analyze_groups
 from dashas_drop_sim.grouped_run import retained_group
 from dashas_drop_sim.observed import ObservedPoseResolver
-from dashas_drop_sim.rounded_grouping import grouped_resolver
+from dashas_drop_sim.rounded_grouping import MODEL_VERSION, PREVIOUS_MODEL_VERSION, grouped_resolver
 
 
 RECOGNITION = {
@@ -35,10 +35,10 @@ def partitions(result):
     return {frozenset(group) for group in result["groups"]}
 
 
-def analyze(tmp_path, mesh, members, name="unseen_component.stl"):
+def analyze(tmp_path, mesh, members, name="unseen_component.stl", *, model=None):
     path = tmp_path / name
     mesh.export(path)
-    return analyze_groups(path, members, copy.deepcopy(RECOGNITION))
+    return analyze_groups(path, members, copy.deepcopy(RECOGNITION), model=model)
 
 
 def along_belt():
@@ -136,14 +136,60 @@ def test_unequal_large_flats_are_not_merged_just_because_both_are_flat(tmp_path)
     assert partitions(analyze(tmp_path, mesh, members)) == {frozenset(("flat_a",)), frozenset(("flat_b",))}
 
 
-def test_large_eccentric_internal_feature_prevents_unconditional_clocking_merge(tmp_path):
+def test_eccentric_clocking_uses_coarse_supports_by_default_and_v1_can_be_replayed(tmp_path):
     mesh = eccentric_annular_prism()
     assert mesh.is_watertight and mesh.is_volume
     assert np.linalg.norm(mesh.center_mass - mesh.convex_hull.center_mass) > 1
     q = along_belt()
     members = observations([("heavy_side_a", q),
                             ("heavy_side_b", q * Rotation.from_euler("z", 90, degrees=True))])
-    assert partitions(analyze(tmp_path, mesh, members)) == {frozenset(("heavy_side_a",)), frozenset(("heavy_side_b",))}
+    current = analyze(tmp_path, mesh, members)
+    archived = analyze(tmp_path, mesh, members, model=PREVIOUS_MODEL_VERSION)
+    assert current["model"] == MODEL_VERSION
+    assert partitions(current) == {frozenset(("heavy_side_a", "heavy_side_b"))}
+    assert current["internal_mass_offset_direction_applied"] is False
+    assert current["geometry"]["significant_internal_eccentricity"]
+    assert all(feature["internal_feature_direction_chute"] is not None
+               for feature in current["contact_evidence"].values())
+    assert archived["model"] == PREVIOUS_MODEL_VERSION
+    assert partitions(archived) == {frozenset(("heavy_side_a",)), frozenset(("heavy_side_b",))}
+    assert "internal_mass_offset_direction_applied" not in archived
+
+
+def test_eccentric_support_policy_is_name_and_order_independent(tmp_path):
+    mesh = eccentric_annular_prism()
+    q = along_belt()
+    members = observations([("first", q),
+                            ("clocked", q * Rotation.from_euler("z", 90, degrees=True)),
+                            ("end", Rotation.identity())])
+    for model in (MODEL_VERSION, PREVIOUS_MODEL_VERSION):
+        expected = analyze(tmp_path, mesh, members, "Kk2i.stl", model=model)
+        actual = analyze(tmp_path, mesh, list(reversed(members)), "unregistered.stl", model=model)
+        assert actual == expected
+
+
+def test_saved_rounded_resolver_preserves_v1_and_v2_clocking_policies(tmp_path):
+    mesh = eccentric_annular_prism()
+    q = along_belt()
+    members = observations([("first", q),
+                            ("clocked", q * Rotation.from_euler("z", 90, degrees=True))])
+    path = tmp_path / "eccentric.stl"
+    mesh.export(path)
+    direct = ObservedPoseResolver(path, data={"poses": members, "recognition": RECOGNITION})
+    unsampled = (q * Rotation.from_euler("z", 45, degrees=True)).as_quat()
+    for model in (MODEL_VERSION, PREVIOUS_MODEL_VERSION):
+        analysis = analyze_groups(path, members, RECOGNITION, model=model)
+        mapping = {key: f"group_{i}" for i, group in enumerate(analysis["groups"]) for key in group}
+        # The resolver must use the recorded model after JSON persistence.
+        resolver = grouped_resolver(direct, mapping, json.loads(json.dumps(analysis)))
+        for member in members:
+            match = resolver.resolve(member["quaternion_xyzw"])
+            assert match.status == "matched" and match.pose_id == mapping[member["id"]]
+        match = resolver.resolve(unsampled)
+        if model == MODEL_VERSION:
+            assert match.status == "matched" and match.pose_id == mapping["first"]
+        else:
+            assert match.status == "unmatched"
 
 
 def test_matching_oblique_states_can_merge_without_cartesian_snapping(tmp_path):
