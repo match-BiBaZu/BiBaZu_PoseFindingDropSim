@@ -41,8 +41,8 @@ def clipped_prism(cuts, height=30):
     return trimesh.Trimesh(vertices=vertices, faces=faces, process=True)
 
 
-def test_shared_detector_selects_curved_geometries_without_names():
-    rounded = {name for name, path in catalog_models().items() if characterize_round_geometry(path) is not None}
+def test_shared_detector_selects_curved_benchmark_geometries_without_names():
+    rounded = {name for name, path in catalog_models(benchmark_only=True).items() if characterize_round_geometry(path) is not None}
     assert rounded == {'Kf1i', 'Kf2a', 'Kf4i', 'Kk1a', 'Kk2i', 'Kk4a', 'Kl1i', 'Kl2a', 'Kl4i', 'Rl1a'}
 
 

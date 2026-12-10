@@ -30,7 +30,7 @@ The profiles use bundled STL meshes and paths relative to the profile file. Use 
 
 ### Run a workpiece
 
-The **Werkstückkatalog** dropdown contains 39 offline STL models, originally imported from source revision `02d3fbcf`. Df1a has since been replaced with the updated component-selector mesh; use each manifest's geometry hash to identify the actual model. Use **Durchsuchen** to choose a custom STL or STEP. In the frequency table, **Bild** opens a 3D sketch and identifies whether it shows an observed final orientation or a catalog reference. [Bundled mesh source](https://github.com/match-BiBaZu/bibazu_geometry_to_pose/tree/02d3fbcfcdc86fcf09ddbe40f39e89a936130447/Werkst%C3%BCcke_STL_grob)
+The **Werkstückkatalog** dropdown contains **42 offline STL models**: 39 benchmark workpieces and the industrial models **Connector**, **MetalBracket** and **WagoConnector**. The benchmark models were originally imported from source revision `02d3fbcf`. Df1a has since been replaced with the updated component-selector mesh; use each manifest's geometry hash to identify the actual model. The [industrial STL originals](IndustrialWorkpieces_STL/) and [catalogue source record](src/dashas_drop_sim/assets/catalog/SOURCE.md) preserve the industrial models' provenance and checksums. Use **Durchsuchen** to choose a custom STL or STEP. In the frequency table, **Bild** opens a 3D sketch and identifies whether it shows an observed final orientation or a catalog reference. [Benchmark mesh source](https://github.com/match-BiBaZu/bibazu_geometry_to_pose/tree/02d3fbcfcdc86fcf09ddbe40f39e89a936130447/Werkst%C3%BCcke_STL_grob)
 
 **Simulation starten** starts a headless series. **Falltests sichtbar starten** plays the drops sequentially at about real time in one MuJoCo window. **Letzter Versuch** shows the latest result. Close the viewer or use **Abbrechen** to stop after the completed drops. Optional disturbance tests run headlessly.
 
@@ -216,7 +216,9 @@ A separate seed stream keeps the target sequence independent of worker count and
 
 The following documents the retained legacy exporter for archived results. The restored grouping procedure disables automatic publication and writes assessed representatives locally under `representatives/`.
 
-Under **Posenkatalog automatisch aktualisieren**, select the local `BiBaZu_StableComponentenPoses` clone and the directory containing the original STL and STEP pairs. Enable export to create a commit for each completed workpiece. The separate automatic-push checkbox publishes those commits. **Alle 39 hinzufügen** queues all bundled workpieces. For drop tests alone, clear **Zusätzliche Drehimpuls-Störkurven berechnen**.
+Under **Posenkatalog automatisch aktualisieren**, select the local `BiBaZu_StableComponentenPoses` clone and the directory containing the original STL and STEP pairs. Enable export to create a commit for each completed workpiece. The separate automatic-push checkbox publishes those commits. **Alle … hinzufügen** queues all currently available catalogue workpieces; its displayed count follows the installed catalogue. For drop tests alone, clear **Zusätzliche Drehimpuls-Störkurven berechnen**.
+
+The CLI `catalog-batch` and its paired-CAD publication retain the original 39 benchmark workpieces. The industrial STL-only models are available for individual simulations and the GUI batch queue. Automatic legacy publication requires matching STL/STEP pairs, so select the benchmark workpieces when enabling that export.
 
 The [39-workpiece catalog profile](configs/catalog39.json) uses 1,000 drops per workpiece, eight workers, a 500 mm observation length, 100 ± 3 mm/s belt speed, a 100 mm release height, zero lateral offset and release spread, longitudinal wall impulses, and disturbance curves turned off. The Dk2a benchmark found eight workers fastest among the tested counts. [Worker benchmark](docs/worker_benchmark.md)
 

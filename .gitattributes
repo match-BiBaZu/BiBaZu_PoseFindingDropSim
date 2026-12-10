@@ -1,0 +1,3 @@
+# Preserve simulation input model bytes and their recorded checksums.
+*.stl -text -diff -whitespace
+*.STL -text -diff -whitespace

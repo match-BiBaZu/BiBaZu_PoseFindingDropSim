@@ -16,7 +16,7 @@ The Beckhoff benchmark ran on 7–8 November 2026 and covered **240,000 drops** 
 
 ## What the simulator does
 
-- Loads 39 bundled workpieces or a user-supplied STL/STEP model, with geometry specified in millimetres.
+- Loads 42 bundled workpieces (39 benchmark workpieces and three industrial models) or a user-supplied STL/STEP model, with geometry specified in millimetres.
 - Derives mass, centre of mass, and inertia from the mesh and a uniform material density. CoACD supplies convex collision bodies for concave geometry.
 - Samples a uniform 3D release orientation for each independently seeded trial. Release-height and lateral-position variation can also be configured.
 - Runs either a moving conveyor, including configurable speed variation, or a conveyor stationary from release. The GUI preserves moving settings when switching conditions.
@@ -24,6 +24,8 @@ The Beckhoff benchmark ran on 7–8 November 2026 and covered **240,000 drops** 
 - Recognises observed orientations using workpiece symmetry and optionally merges them into assessed pose basins. Physical-test labels can be allocated separately, after pose generation.
 
 The model treats each workpiece as rigid. Friction, contact damping, collision geometry, and stochastic contact impulses are modelling assumptions; agreement with a physical pose distribution must be assessed for the relevant material and feeding condition.
+
+The industrial catalogue contains **Connector**, **MetalBracket** and **WagoConnector**. Their original STL files are included in [IndustrialWorkpieces_STL/](IndustrialWorkpieces_STL/); the [catalogue source record](src/dashas_drop_sim/assets/catalog/SOURCE.md) identifies their provenance and checksums.
 
 ## Install and run
 

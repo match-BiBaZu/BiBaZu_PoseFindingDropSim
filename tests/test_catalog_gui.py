@@ -21,8 +21,23 @@ def test_catalogue_dropdown_keeps_browse_path_and_saved_500_mm_default(tmp_path:
     window = DropSimulationWindow(settings_path=tmp_path / "gui_defaults.json")
     try:
         models = catalog_models()
-        assert len(models) == 39
+        benchmark_names = {
+            "Df1a", "Df2i", "Df4a", "Dk1i", "Dk2a", "Dk4i", "Dl1a", "Dl2i", "Dl4a",
+            "Kf1i", "Kf2a", "Kf4i", "Kk1a", "Kk2i", "Kk4a", "Kl1i", "Kl2a", "Kl4i",
+            "Qf1i", "Qf2a", "Qf4i", "Qk1a", "Qk2i", "Qk4a", "Ql1i", "Ql2a", "Ql4i",
+            "Rf1a", "Rf2i", "Rf3a", "Rf4i", "Rk1a", "Rk2i", "Rk3a", "Rk4i",
+            "Rl1a", "Rl2i", "Rl3a", "Rl4i",
+        }
+        industrial_names = {"Connector", "MetalBracket", "WagoConnector"}
+        assert len(models) == 42
+        assert set(models) == benchmark_names | industrial_names
         assert window.catalog_combo.count() == len(models) + 1
+        assert window.batch_all_button.text() == f"Alle {len(models)} hinzufügen"
+        for name in sorted(industrial_names):
+            index = window.catalog_combo.findText(name)
+            assert index > 0
+            window.catalog_combo.setCurrentIndex(index)
+            assert window.mesh_edit.text() == str(models[name])
         index = window.catalog_combo.findText("Qk1a")
         assert index > 0
         window.catalog_combo.setCurrentIndex(index)
@@ -44,6 +59,23 @@ def test_pose_sketch_contains_part_and_both_chute_surfaces() -> None:
     colors = {image.pixel(x, y) for x in range(20, 500, 20) for y in range(20, 360, 20)}
     assert len(colors) > 8
     del app
+
+
+def test_benchmark_selection_preserves_explicit_catalogue_directory(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.delenv("DASHAS_DROP_SIM_CATALOG_DIR", raising=False)
+    all_models = catalog_models()
+    benchmark = catalog_models(benchmark_only=True)
+    assert len(all_models) == 42 and len(benchmark) == 39
+    assert set(all_models) - set(benchmark) == {"Connector", "MetalBracket", "WagoConnector"}
+    assert all(all_models[name] == path for name, path in benchmark.items())
+
+    custom = tmp_path / "custom_catalogue"
+    (custom / "nested").mkdir(parents=True)
+    (custom / "UserPart.stl").write_bytes(b"catalogue discovery fixture")
+    (custom / "nested" / "Connector.stl").write_bytes(b"catalogue discovery fixture")
+    monkeypatch.setenv("DASHAS_DROP_SIM_CATALOG_DIR", str(custom))
+    assert set(catalog_models()) == {"UserPart", "Connector"}
+    assert catalog_models(benchmark_only=True) == catalog_models()
 
 
 def test_result_row_opens_pose_image_dialog(tmp_path: Path, monkeypatch) -> None:

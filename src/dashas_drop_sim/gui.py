@@ -50,7 +50,7 @@ from PyQt6.QtWidgets import (
 
 from .config import RunConfig
 from .batch import Workpiece, batch_configs
-from .catalog import SOURCE_COMMIT, catalog_models
+from .catalog import catalog_models
 from .pose_image import render_pose_image
 from .settings import GUI_INITIAL_PARAMETERS, default_settings_path, load_defaults, save_defaults
 
@@ -117,9 +117,10 @@ class DropSimulationWindow(QMainWindow):
         file_form = QFormLayout(files)
         self.catalog_combo = QComboBox()
         self.catalog_combo.addItem("Eigenes Modell wählen …", None)
-        for name, path in catalog_models().items():
+        bundled_models = catalog_models()
+        for name, path in bundled_models.items():
             self.catalog_combo.addItem(name, str(path))
-        self.catalog_combo.setToolTip(f"BiBaZu-STL-Katalog, Stand {SOURCE_COMMIT[:8]}")
+        self.catalog_combo.setToolTip("Offline-STL-Katalog mit Benchmark- und Industriebauteilen; Quellen siehe Benutzerdokumentation.")
         self.catalog_combo.currentIndexChanged.connect(self._select_catalog_model)
         file_form.addRow("Werkstückkatalog", self.catalog_combo)
         self.mesh_edit = QLineEdit()
@@ -138,7 +139,7 @@ class DropSimulationWindow(QMainWindow):
         self.batch_add_files_button.clicked.connect(self._choose_batch_meshes)
         self.batch_catalog_button = QPushButton("Aus Katalog laden …")
         self.batch_catalog_button.clicked.connect(self._choose_batch_catalog)
-        self.batch_all_button = QPushButton("Alle 39 hinzufügen")
+        self.batch_all_button = QPushButton(f"Alle {len(bundled_models)} hinzufügen")
         self.batch_all_button.clicked.connect(lambda: self._add_workpieces([
             Workpiece(path) for path in catalog_models().values()]))
         self.batch_add_current_button = QPushButton("Aktuelles Werkstück hinzufügen")

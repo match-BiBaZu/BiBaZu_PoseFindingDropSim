@@ -81,7 +81,7 @@ def run_catalog_batch(base: RunConfig, *, emit=None, cancel=None) -> dict:
     base.validate()
     if base.catalog_repo is None:
         raise ValueError("catalog_repo is required for catalog-batch")
-    models = catalog_models()
+    models = catalog_models(benchmark_only=True)
     for mesh in models.values():
         model_pair(mesh, base.catalog_cad_dir)
     engine = engine_fingerprint()

@@ -48,9 +48,15 @@ def test_registered_profile_reuses_kk4a_without_aliasing():
 
 
 def test_every_benchmark_mesh_stays_outside_large_feature_registration():
-    models = catalog_models()
+    models = catalog_models(benchmark_only=True)
     assert len(models) == 39
     assert all(large_feature_identity(mesh) is None for mesh in models.values())
+
+
+def test_bundled_connector_matches_its_recorded_legacy_identity():
+    mesh = catalog_models()['Connector']
+    assert hashlib.sha256(mesh.read_bytes()).hexdigest() == LARGE_FEATURE_MESHES['Connector']
+    assert large_feature_identity(mesh) == 'Connector'
 
 
 def test_clocking_is_ignored_but_opposite_ends_stay_separate(connector):

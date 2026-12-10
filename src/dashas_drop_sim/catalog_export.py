@@ -115,7 +115,7 @@ def _read(path: Path):
 
 
 def _index(repo: Path) -> None:
-    names = set(catalog_models())
+    names = set(catalog_models(benchmark_only=True))
     names.update(p.parent.name for p in repo.glob("*/poses.json"))
     records = []
     lines = ["# BiBaZu – beobachtete stabile Bauteilposen", "",
